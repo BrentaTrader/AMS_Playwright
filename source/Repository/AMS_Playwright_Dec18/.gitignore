@@ -1,0 +1,18 @@
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Environment variables
+.env
+
+# Test Data (Excel files may contain sensitive data)
+/test-data/*.xlsx
+/test-data/~$*.xlsx
+
+# Test Logs
+/test-logs/
