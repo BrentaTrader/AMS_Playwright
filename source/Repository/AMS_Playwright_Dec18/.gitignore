@@ -16,3 +16,51 @@ node_modules/
 
 # Test Logs
 /test-logs/
+
+# Screenshots
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+
+# CSV Output Files (generated during test runs)
+/csvfiles/CarfaxInbound/*.csv
+/csvfiles/CleanListInbound/*.csv
+/csvfiles/LocatorInbound/*.csv
+/csvfiles/CarfaxOutbound/*.CSV
+/csvfiles/CleanListOutbound/*.CSV
+/csvfiles/LocatorOutbound/*.CSV
+
+# OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.lnk
+
+# Editor Files
+.vscode/settings.json
+.vscode/launch.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Windows System Files
+NTUSER.DAT*
+ntuser.dat*
+ntuser.ini
+edb*.exe
+msiexec.exe
+pemhttpd.exe
+postgresql*.exe
+postgis*.exe
+
+# Package Manager
+yarn.lock
+package-lock.json
+*.tgz
+
+# Misc
+.aws
+test.tgz

@@ -89,6 +89,53 @@ test.describe('AMS Smoke Tests', () => {
       await csvFileUtility.createAndUploadCarfaxInboundFile(page, testData.testScenario);
       console.log(`✓ Created and uploaded Carfax Inbound file`);
       
+      // Create and upload CleanList Inbound file
+      await csvFileUtility.createAndUploadCleanlistInboundFile(page, 'NO_NCOA_PCOA');
+      console.log(`✓ Created and uploaded CleanList Inbound file`);
+      
+      // Create and upload Locator Inbound file
+      await csvFileUtility.createAndUploadLocatorInboundFile(page, 'Ebay');
+      console.log(`✓ Created and uploaded Locator Inbound file`);
+      
+      // Step 4a: Update source schedulers to process inbound files
+      console.log('Step 4a: Update source schedulers to process inbound files');
+      await DatabaseUtility.updateSourceSchedule('sourceScheduler', -2, 4, 1); // Carfax Inbound
+      await DatabaseUtility.updateSourceSchedule('sourceScheduler', -2, 5, 3); // CleanList Inbound
+      await DatabaseUtility.updateSourceSchedule('sourceScheduler', -2, 6, 4); // Locator Inbound
+      
+      // Step 4b: Trigger Hangfire job to check schedules
+      console.log('Step 4b: Trigger CheckSchedules job to process inbound files');
+      await HangfireDashboard.triggerCheckSchedulesJob(page);
+      console.log('✓ Inbound files processing triggered');
+      
+      // Step 4c: Update report schedulers
+      console.log('Step 4c: Update report schedulers');
+      await DatabaseUtility.updateSourceSchedule('ReportScheduler', -2, 2, 1); // DNS Report
+      await DatabaseUtility.updateSourceSchedule('ReportScheduler', -2, 1, 1); // Main Report
+      
+      // Step 4d: Trigger Hangfire job to check schedules for reports
+      console.log('Step 4d: Trigger CheckSchedules job for reports');
+      await HangfireDashboard.triggerCheckSchedulesJob(page);
+      
+      // Step 4e: Update work queue schedulers
+      console.log('Step 4e: Update work queue schedulers');
+      await DatabaseUtility.updateSourceSchedule('WQScheduler', -2, 1, 1); // WQ Scheduler 1
+      await DatabaseUtility.updateSourceSchedule('WQScheduler', -2, 2, 1); // WQ Scheduler 2
+      
+      // Step 4f: Trigger Hangfire job to check schedules for work queues
+      console.log('Step 4f: Trigger CheckSchedules job for work queues');
+      await HangfireDashboard.triggerCheckSchedulesJob(page);
+      
+      // Step 4g: Update DNS work queue schedulers
+      console.log('Step 4g: Update DNS work queue schedulers');
+      await DatabaseUtility.updateSourceSchedule('WQDNSScheduler', -5, 1, 3); // DNS WQ Scheduler 1
+      await DatabaseUtility.updateSourceSchedule('WQDNSScheduler', -5, 2, 3); // DNS WQ Scheduler 2
+      
+      // Step 4h: Trigger Hangfire job to check schedules for DNS queues
+      console.log('Step 4h: Trigger CheckSchedules job for DNS work queues');
+      await HangfireDashboard.triggerCheckSchedulesJob(page);
+      console.log('✓ All schedules triggered and processed');
+      
       // Step 5: Validate Account View Business Rules - Confirmed Move
       console.log('Step 5: Validate AV Business Rules - Confirmed Move');
       // TODO: Navigate to account view and validate
@@ -175,9 +222,60 @@ test.describe('AMS Smoke Tests', () => {
     
     // Step 1: Download Carfax Outbound file
     await FileDownloadUtility.downloadLatestFile(page, 'Carfax', 'Outbound');
-    
+    await FileDownloadUtility.downloadLatestFile(page, 'CleanList', 'Outbound');
+      await FileDownloadUtility.downloadLatestFile(page, 'Locator', 'Outbound');
+      console.log(`✓ Downloaded Outbound files for Carfax, CleanList, Locator`);
+      
     // Step 2: Create and upload Carfax Inbound file
     await csvFileUtility.createAndUploadCarfaxInboundFile(page, testData.testScenario);
+    console.log(`✓ Created and uploaded Carfax Inbound file`);
+    
+    // Step 3: Create and upload CleanList Inbound file
+    await csvFileUtility.createAndUploadCleanlistInboundFile(page, 'NO_NCOA_PCOA');
+    console.log(`✓ Created and uploaded CleanList Inbound file`);
+    
+    // Step 4: Create and upload Locator Inbound file
+    await csvFileUtility.createAndUploadLocatorInboundFile(page, 'Ebay');
+    console.log(`✓ Created and uploaded Locator Inbound file`);
+    
+    // Step 4a: Update source schedulers to process inbound files
+    console.log('Step 4a: Update source schedulers to process inbound files');
+    await DatabaseUtility.updateSourceSchedule('sourceScheduler', -2, 4, 1); // Carfax Inbound
+    await DatabaseUtility.updateSourceSchedule('sourceScheduler', -2, 5, 3); // CleanList Inbound
+    await DatabaseUtility.updateSourceSchedule('sourceScheduler', -2, 6, 4); // Locator Inbound
+    
+    // Step 4b: Trigger Hangfire job to check schedules
+    console.log('Step 4b: Trigger CheckSchedules job to process inbound files');
+    await HangfireDashboard.triggerCheckSchedulesJob(page);
+    console.log('✓ Inbound files processing triggered');
+    
+    // Step 4c: Update report schedulers
+    console.log('Step 4c: Update report schedulers');
+    await DatabaseUtility.updateSourceSchedule('ReportScheduler', -2, 2, 1); // DNS Report
+    await DatabaseUtility.updateSourceSchedule('ReportScheduler', -2, 1, 1); // Main Report
+    
+    // Step 4d: Trigger Hangfire job to check schedules for reports
+    console.log('Step 4d: Trigger CheckSchedules job for reports');
+    await HangfireDashboard.triggerCheckSchedulesJob(page);
+    
+    // Step 4e: Update work queue schedulers
+    console.log('Step 4e: Update work queue schedulers');
+    await DatabaseUtility.updateSourceSchedule('WQScheduler', -2, 1, 1); // WQ Scheduler 1
+    await DatabaseUtility.updateSourceSchedule('WQScheduler', -2, 2, 1); // WQ Scheduler 2
+    
+    // Step 4f: Trigger Hangfire job to check schedules for work queues
+    console.log('Step 4f: Trigger CheckSchedules job for work queues');
+    await HangfireDashboard.triggerCheckSchedulesJob(page);
+    
+    // Step 4g: Update DNS work queue schedulers
+    console.log('Step 4g: Update DNS work queue schedulers');
+    await DatabaseUtility.updateSourceSchedule('WQDNSScheduler', -5, 1, 3); // DNS WQ Scheduler 1
+    await DatabaseUtility.updateSourceSchedule('WQDNSScheduler', -5, 2, 3); // DNS WQ Scheduler 2
+    
+    // Step 4h: Trigger Hangfire job to check schedules for DNS queues
+    console.log('Step 4h: Trigger CheckSchedules job for DNS work queues');
+    await HangfireDashboard.triggerCheckSchedulesJob(page);
+    console.log('✓ All schedules triggered and processed');
       
     console.log('Test completed successfully');
     console.log(`Test Data Used: VIN=${testData.vin}, Account=${testData.accountNumber}`);
