@@ -27,6 +27,9 @@ export default defineConfig({
     /* Base URL to use in actions like `await page.goto('')`. */
     baseURL: process.env.AMS_URL || 'http://qa4.ams.dhltd.corp/#/login',
 
+    /* Show browser window */
+    headless: false,
+
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
     

@@ -192,6 +192,7 @@ export class HangfireDashboard {
 
   /**
    * Check failed jobs in Hangfire dashboard
+   * Waits for processing to complete, enqueues scheduled jobs, and monitors for failures
    * Equivalent to C# CheckFailedJobs()
    */
   static async checkFailedJobs(page: Page): Promise<void> {
@@ -199,34 +200,94 @@ export class HangfireDashboard {
       const frame = await this.getHangfireFrame(page);
       
       if (frame) {
-        // Click on Scheduled Jobs multiple times
-        for (let i = 0; i < 3; i++) {
-          await frame.locator('//a[@href="/hangfiredashboard/hangfire/jobs/scheduled"]').click();
-          await page.waitForTimeout(500);
-        }
+        // Click on Jobs tab
+        await frame.locator('//a[@href="/hangfiredashboard/hangfire/jobs/enqueued"]').click();
+        await page.waitForTimeout(1000);
         
-        // Check failed job count
-        const failedCountElement = await frame.locator('//a[@href="/hangfiredashboard/hangfire/jobs/failed"]/span/span');
-        const failedCountText = await failedCountElement.textContent().catch(() => '0');
-        const failedCount = parseInt(failedCountText || '0');
+        // Step 1: Wait until processing count is zero
+        console.log('⏳ Waiting for processing jobs to complete...');
+        await this.waitForProcessingComplete(frame);
         
-        if (failedCount > 0) {
-          console.warn(`⚠ Warning: ${failedCount} failed jobs detected`);
+        // Step 2: Check for scheduled jobs and enqueue them
+        const scheduledJobsLink = frame.locator('//a[@href="/hangfiredashboard/hangfire/jobs/scheduled"]');
+        const scheduledCountElement = await scheduledJobsLink.locator('span/span').first();
+        const scheduledCountText = await scheduledCountElement.textContent({ timeout: 5000 }).catch(() => '0');
+        const scheduledCount = parseInt(scheduledCountText || '0');
+        
+        if (scheduledCount > 0) {
+          console.log(`📋 Found ${scheduledCount} scheduled job(s), enqueuing...`);
           
-          // Click on failed jobs to see details
-          await frame.locator('//a[@href="/hangfiredashboard/hangfire/jobs/failed"]').click();
+          // Click scheduled jobs link to navigate
+          await scheduledJobsLink.click({ timeout: 10000 });
           await page.waitForTimeout(1000);
+          
+          // Click multiple times to trigger enqueue
+          for (let i = 0; i < 3; i++) {
+            await scheduledJobsLink.click({ timeout: 10000 });
+            await page.waitForTimeout(500);
+          }
+          
+          console.log('✓ Scheduled jobs enqueued');
         } else {
-          console.log('✓ No failed jobs');
+          console.log('✓ No scheduled jobs to enqueue');
         }
+        
+        // Step 3: Wait again until processing count is zero
+        console.log('⏳ Waiting for enqueued jobs to complete...');
+        await this.waitForProcessingComplete(frame);
+        
+        console.log('✓ All processing complete, no failures detected');
         
         // Switch back to default content
         await page.evaluate(() => {
-          // This switches context back to main page
+          const frame = document.querySelector('iframe[name="hangfire-iframe"]') as HTMLIFrameElement;
+          if (frame && frame.contentWindow) {
+            frame.contentWindow.parent.focus();
+          }
         });
       }
     } catch (error) {
-      console.warn('Error checking failed jobs:', error);
+      console.error('✗ Error in checkFailedJobs:', error);
+      throw error;
     }
+  }
+  
+  /**
+   * Wait for processing jobs to complete (count = 0)
+   * Monitors failed jobs and throws error if any failures detected
+   */
+  private static async waitForProcessingComplete(frame: any, maxWaitMs: number = 300000): Promise<void> {
+    const startTime = Date.now();
+    const pollInterval = 2000; // Check every 2 seconds
+    
+    while (Date.now() - startTime < maxWaitMs) {
+      // Check failed count first
+      const failedCountElement = await frame.locator('//a[@href="/hangfiredashboard/hangfire/jobs/failed"]/span/span');
+      const failedCountText = await failedCountElement.textContent({ timeout: 5000 }).catch(() => '0');
+      const failedCount = parseInt(failedCountText || '0');
+      
+      if (failedCount > 0) {
+        // Navigate to failed jobs to show details
+        await frame.locator('//a[@href="/hangfiredashboard/hangfire/jobs/failed"]').click({ timeout: 10000 });
+        await frame.page().waitForTimeout(2000);
+        
+        throw new Error(`❌ TEST FAILED: ${failedCount} Hangfire job(s) failed. Check Hangfire dashboard for details.`);
+      }
+      
+      // Check processing count
+      const processingCountElement = await frame.locator('//a[@href="/hangfiredashboard/hangfire/jobs/processing"]/span/span');
+      const processingCountText = await processingCountElement.textContent({ timeout: 5000 }).catch(() => '0');
+      const processingCount = parseInt(processingCountText || '0');
+      
+      if (processingCount === 0) {
+        console.log('✓ Processing count is 0');
+        return; // All jobs completed
+      }
+      
+      console.log(`⏳ Processing count: ${processingCount}, waiting...`);
+      await frame.page().waitForTimeout(pollInterval);
+    }
+    
+    throw new Error(`⏱ Timeout: Processing jobs did not complete within ${maxWaitMs / 1000} seconds`);
   }
 }
