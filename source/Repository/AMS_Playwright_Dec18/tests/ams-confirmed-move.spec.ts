@@ -4,7 +4,10 @@ import type { ParsedTestData } from '../test-data/test-data.interface.js';
 import { DatabaseUtility } from '../utils/database-utility.js';
 import { HangfireDashboard } from '../UIPages/hangfire-utility.js';
 import { LoginPage } from '../UIPages/login-page.js';
+import { LookupPage } from '../UIPages/lookup-page.js';
+import { AccountViewPage } from '../UIPages/account-view-page.js';
 import path from 'path';
+import { WorkQueuePage } from '../UIPages/work-queue-page.js';
 
 /**
  * Test: TC_AMS_ConfirmedMoveTrigger_CQ_DNS_LVS
@@ -49,6 +52,7 @@ test.describe('AMS Smoke Tests', () => {
       // Step 2: Login to AMS Dashboard (equivalent to AMSDashBoardLogin)
       console.log('Step 2: Login to AMS Dashboard');
       await LoginPage.login(page, config.baseURL, config.username, config.password);
+
       
       // Step 3: Update Auto Assign False PPSA True (equivalent to update_Auto_Assign_False_PPSA_True)
       console.log('Step 3: Update Auto Assign False, PPSA True');
@@ -139,15 +143,18 @@ test.describe('AMS Smoke Tests', () => {
       
       // Step 5: Validate Account View Business Rules - Confirmed Move
       console.log('Step 5: Validate AV Business Rules - Confirmed Move');
-      // TODO: Navigate to account view and validate
-      // Account Number: testData.accountNumber
-      // VIN: testData.vin
+      // Use the first VIN from csvFileUtility.VinRepo for lookup
+      await LookupPage.lookupByVIN(page, csvFileUtility.VinRepo[0]);
+      // Step 2: Validate Account View for Confirmed Move (MVR)
+      await AccountViewPage.accountViewValidation(page, 'confirmed', 'MVR');
+       await AccountViewPage.accountViewValidation(page, 'dns', 'EBAY');
+      
       console.log(`  Account: ${testData.accountNumber}, VIN: ${testData.vin}`);
       
       // Step 6: Validate Account View Business Rules - DNS
-      console.log('Step 6: Validate AV Business Rules - DNS');
-      // TODO: Validate DNS business rules
-      // Queue: DNS, Scenario: DNS_BusinessRules_Ebay
+      console.log('Step 6: Validate WQ Business Rules');
+      await WorkQueuePage.validateAccountInWorkQueue(page,  DatabaseUtility.accountRepo[0]);
+     
       
       // Step 7: Switch to Confirmed Moves Work Queue Tab
       console.log('Step 7: Switch to Confirmed Moves WQ Tab');
@@ -185,6 +192,37 @@ test.describe('AMS Smoke Tests', () => {
       
       console.log('Test completed successfully');
       console.log(`Test Data Used: VIN=${testData.vin}, Account=${testData.accountNumber}`);
+      
+    } catch (error) {
+      console.error('Test failed:', error);
+      throw error;
+    }
+  });
+  test('WQ_Validation', async ({ page }) => {
+    // Initialize test data from Excel file
+    const testCaseID = 'TC_AMS_ConfirmedMoveTrigger_CQ_DNS_LVS';
+    const testDataPath = process.env.TEST_DATA_PATH || path.join(process.cwd(), 'test-data', 'TestData.xlsx');
+    
+    TestDataManager.initialize(testDataPath, testCaseID);
+    const testData: ParsedTestData = TestDataManager.loadDataRow(1); // Load first row
+    
+    // Configuration from environment variables (migrated from app.config)
+    const config = {
+      baseURL: process.env.AMS_URL!,
+      username: process.env.AMS_USERNAME!,
+      password: process.env.AMS_PASSWORD!,
+      database: process.env.LMSDB!,
+      apiEndpoint: process.env.API_NFS_ENDPOINT!,
+      apiVersion: process.env.API_VERSION!,
+    };
+    
+    try {
+      // Step 1: Login to AMS Dashboard (equivalent to AMSDashBoardLogin)
+      console.log('Step 1: Login to AMS Dashboard');
+      await LoginPage.login(page, config.baseURL, config.username, config.password);
+       await WorkQueuePage.validateAccountInWorkQueue(page,'ACC6498293922', 'confirmed');
+       await WorkQueuePage.validateWQTriggers(page,'MVR');
+      console.log('Test completed successfully');
       
     } catch (error) {
       console.error('Test failed:', error);

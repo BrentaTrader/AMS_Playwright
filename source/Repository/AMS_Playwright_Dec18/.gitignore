@@ -12,6 +12,7 @@ node_modules/
 
 # Test Data (Excel files may contain sensitive data)
 /test-data/*.xlsx
+/test-data/TestData.xlsx !
 /test-data/~$*.xlsx
 
 # Test Logs
